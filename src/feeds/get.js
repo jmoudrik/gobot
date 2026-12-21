@@ -2,22 +2,6 @@ import jsdom from "jsdom";
 
 const { JSDOM } = jsdom;
 
-const parseEgfDate = (dateString) => {
-    const [day, month, rest] = dateString.split('.');
-    const [year, time] = rest.split(' ');
-    const [hours, minutes] = time.split(':');
-
-    const date = new Date(
-        parseInt(year),       // year
-        parseInt(month) - 1,  // month, counts from 0 (January is 0, December is 11)
-        parseInt(day),        // day
-        parseInt(hours),      // hours
-        parseInt(minutes)     // minutes
-    );
-
-    return date;
-}
-
 const parseYMDDate = (dateString) => {
     // 2024-11-22
     const [year, month, day] = dateString.split('-');
@@ -44,6 +28,19 @@ const parse_goweb_cmt_date = (dateString) => {
     );
     return date;
 }
+
+const htmlText = (html) => new JSDOM(html).window.document.body.textContent.trim();
+
+// link -> author; empty when the feed is down
+const egfAuthors = async () => {
+    const body = await get('https://www.eurogofed.org/feed/');
+    if (body == null) return new Map();
+    const doc = new JSDOM(body, { contentType: 'text/xml' }).window.document;
+    return new Map([...doc.querySelectorAll('item')].map((item) => [
+        item.querySelector('link')?.textContent.trim(),
+        item.getElementsByTagName('dc:creator')[0]?.textContent.trim(),
+    ]));
+};
 
 const sites = {
     'goweb': {
@@ -120,46 +117,28 @@ const sites = {
         }
     },
     'egf': {
-        'url': "https://eurogofed.org/",
+        // the site is a wordpress; its api does not say who wrote the post, the rss does
+        'url': "https://www.eurogofed.org/wp-json/wp/v2/posts?per_page=10&_embed=wp:featuredmedia,wp:term",
         'parse': async (body) => {
-            const dom = new JSDOM(body);
-            const doc = dom.window.document;
-            const posts = [];
-            // div with post, div with spacer
-            const divs = doc.querySelectorAll('h2')[0].nextElementSibling.children[0].children[2].children
-            if (divs.length == 0) {
-                console.error("watchout divs empty");
-                // JM TOOD bugreport
-            }
-            for (let i = 0; i < divs.length; i += 2) {
-                // div with post
-                const post = divs[i];
-                const p = {};
-
-                const as = post.querySelectorAll('a');
-                p['img'] = as[0]?.href;
-
-                p['link'] = "https://eurogofed.org/" + as[1]?.href;
-                p['title'] = as[1]?.textContent.trim();
-
-                const toks = p.link?.split('=');
-                p['id'] = toks[toks.length - 1]
-
-                const subdivs = post.querySelectorAll('div');
-                const sline = subdivs[2].textContent.split('|').map((s) => s.trim());
-                const hasAuthor = sline[0].startsWith('By');
-                const authorOffset = hasAuthor ? 1 : 0;
-                if (hasAuthor) {
-                    p['autor'] = sline[0].replace(/^By/, '').trim();
-                }
-                p['kat'] = sline[authorOffset];
-                p['updated-nice'] = sline[authorOffset + 1];
-                //console.dir(sline);
-                p['updated'] = parseEgfDate(p['updated-nice']).toISOString();
-                p['txt'] = subdivs[3].textContent.trim().replace(/Read more...$/, '').trim();
-
-                posts.push(p);
-            }
+            const authors = await egfAuthors();
+            const posts = JSON.parse(body).map((row) => {
+                const media = row._embedded?.['wp:featuredmedia']?.[0];
+                const updated = new Date(row.date_gmt + 'Z');
+                return {
+                    id: String(row.id),
+                    link: row.link,
+                    title: htmlText(row.title.rendered),
+                    autor: authors.get(row.link) ?? 'EGF',
+                    kat: row._embedded?.['wp:term']?.flat()
+                        .filter((t) => t.taxonomy == 'category').map((t) => htmlText(t.name)).join(', ') || 'News',
+                    img: media?.media_details?.sizes?.large?.source_url ?? media?.source_url,
+                    updated: updated.toISOString(),
+                    'updated-nice': updated.toLocaleString('cs-CZ', {
+                        timeZone: 'Europe/Prague', dateStyle: 'medium', timeStyle: 'short'
+                    }),
+                    txt: htmlText(row.excerpt.rendered).replace(/\s*Read more…$/, ''),
+                };
+            });
             return { posts };
         }
     },
