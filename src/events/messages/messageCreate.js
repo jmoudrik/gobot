@@ -1,6 +1,6 @@
 import { Events } from 'discord.js';
 
-import { push_thread_row } from '../../misc.js';
+import { push_thread_row } from '../../store.js';
 
 export const data = {
     name: Events.MessageCreate,
@@ -24,10 +24,10 @@ export const data = {
 		{
 			const  { displayNameAuthor, displayNameMember, globalName, nicknameMember } = row;
 			const subset = { username, displayNameAuthor, displayNameMember, globalName, nicknameMember };
-			console.log(`messageCreate: ${JSON.stringify(subset)} -> ${channelName}: "${content}"`);
+			console.log(`messageCreate: ${JSON.stringify(subset)} -> ${channelName}: ${content?.length ?? 0} chars`);
 		}
         if (channelType == 11) {
-            await push_thread_row(channelId, row);
+            push_thread_row(channelId, row);
         }
     }
 };

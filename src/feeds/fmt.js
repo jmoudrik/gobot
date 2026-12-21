@@ -1,7 +1,6 @@
 
-import { AttachmentBuilder, userMention, bold, italic, strikethrough, underscore, spoiler, quote, blockQuote, hyperlink, hideLinkEmbed } from 'discord.js';
+import { AttachmentBuilder, userMention, bold, hyperlink } from 'discord.js';
 
-import { check } from './diff.js';
 import { picfetch } from './fetchpic.js';
 
 const kluci = ['lukan', 'siscurge', 'tomáš grosser'];
@@ -155,36 +154,6 @@ const fmtnew_post_omg = async (p) => {
     }
     // just post the bloody link YT embed is nice
     return `OMG, ${bold(optmention(p.autor))} má nové video!\n` + hyperlink(p.title, p.link);
-
-    // TODO
-    const { imgurl, extra } = await preppic(p.img);
-
-    const embed = {
-        color: 0xff0000,
-        title: p.title,
-        url: p.link,
-        author: {
-            name: 'YouTube — nové OMG video',
-            //icon_url: 'https://i.imgur.com/ZVTlugr.png',
-            //url: 'https://eurogofed.org/',
-        },
-        description: p['txt'],
-        /*
-        thumbnail: {
-            url: 'https://i.imgur.com/AfFp7pu.png',
-        },
-        */
-        fields: [
-            { name: 'Autor:', value: `${optmention(p.autor)}`, inline: true, },
-            //{ name: 'Kategorie', value: p['kat'], inline: true, },
-        ],
-        //image: { url: imgurl, },
-        timestamp: p['updated'],
-        //footer: { text: p['updated-nice'], },
-    };
-    const ret = { embeds: [embed], ...extra };
-    //console.log(JSON.stringify(embed, undefined, 2));
-    return ret;
 }
 
 const fmtall_posts_k2ss = async (posts) => {
@@ -337,17 +306,3 @@ export const fmt = async (key, deltas) => {
     }
     return msgs;
 }
-
-
-async function main() {
-    const key = 'goweb';
-    const deltas = await check(key);
-    const msgs = await fmt(key, deltas)
-    for (const msg of msgs) {
-        console.log(JSON.stringify(msg, undefined, 2));
-        //console.log(JSON.stringify(msg?.embeds, undefined, 2));
-    }
-}
-
-//main();
-

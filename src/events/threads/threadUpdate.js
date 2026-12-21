@@ -1,4 +1,4 @@
-import { push_thread_row } from '../../misc.js';
+import { push_thread_row } from '../../store.js';
 
 export const data = {
     name: 'threadUpdate',
@@ -29,6 +29,6 @@ export const data = {
             autoArchiveDuration: newThread.autoArchiveDuration
         };
 
-        await push_thread_row(channelId, row);
+        push_thread_row(channelId, row);
     }
 };

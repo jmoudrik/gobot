@@ -1,5 +1,5 @@
-import { check } from './diff.js';
-import { fmt } from './fmt.js';
+import { check } from './feeds/diff.js';
+import { fmt } from './feeds/fmt.js';
 import { route } from './misc.js';
 
 
@@ -38,7 +38,9 @@ const refresh = async (key, send_fun, incrementCounter) => {
 export const setup_periodical_refresh = (send_fun, incrementCounter) => {
     for (const key of Object.keys(sites)) {
         const { interval } = sites[key];
+        // a site that is down or has changed its layout is logged and tried again next time
         const refreshClozed = () => refresh(key, send_fun, incrementCounter)
+            .catch((err) => console.error(`refresh ${key} failed:`, err));
 
         refreshClozed();
         setInterval(() => refreshClozed(), interval);

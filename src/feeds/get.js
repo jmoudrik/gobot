@@ -1,4 +1,3 @@
-import fetch from "node-fetch";
 import jsdom from "jsdom";
 
 const { JSDOM } = jsdom;
@@ -279,7 +278,7 @@ export async function get(url, payload = {}) {
         const body = await ret.text();
         return body;
     } catch (error) {
-        if (error.name === 'AbortError') {
+        if (error.name === 'TimeoutError') {
             console.error(`${now} Request timeout for ${url}`);
         } else {
             console.error(`${now} Fetch error for ${url}:`, error);
@@ -301,16 +300,3 @@ export async function getCurrent(key, overrides = {}) {
     return await parse(body)
 
 }
-
-// use an async main function
-async function main() {
-    const ret = await getCurrent('k2ss');
-
-    const { posts } = ret;
-    console.log(JSON.stringify(posts, undefined, 2));
-}
-
-//main();
-
-
-

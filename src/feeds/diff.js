@@ -1,27 +1,5 @@
-import { promises as fs } from 'fs';
 import { getCurrent } from './get.js';
-
-async function load(fn) {
-    try {
-        let data = await fs.readFile(fn, 'utf8');
-        return JSON.parse(data);
-    } catch (err) {
-        if (err.code == "ENOENT") {
-            console.log(`load: file '${fn}' does not exist yet`);
-        } else {
-            console.error(err)
-        }
-        return null;
-    }
-}
-
-async function save(fn, wut) {
-    try {
-        await fs.writeFile(fn, JSON.stringify(wut));
-    } catch (err) {
-        console.error(err);
-    }
-}
+import { load_items, save_items } from '../store.js';
 
 function isOlderThan(date, diff) {
     try {
@@ -41,9 +19,8 @@ const goweb_posts_diff = async (olds, news, threshold) => {
     for (const n of news) {
         const flags = [];
 
-        // so that we compare to newest with the same id
-        const mem = olds.filter((o) => o.id == n.id).reverse();
-        if (mem.length == 0) {
+        const o = olds.get(String(n.id));
+        if (!o) {
             if (isOlderThan(n.updated, threshold)) {
                 flags.push('new-but-old');
             } else {
@@ -51,8 +28,6 @@ const goweb_posts_diff = async (olds, news, threshold) => {
                 flags.push('new');
             }
         } else {
-            const o = mem[0];
-
             if (o['comment-count'] != n['comment-count']) {
                 flags.push('comments');
             }
@@ -82,26 +57,22 @@ const sites = {
         comments: {
             // X days
             threshold: 1 * ONE_DAY_MS,
-            memory_file: 'comments_old_goweb.json',
             diff: goweb_posts_diff,
         },
         posts: {
             threshold: 1 * ONE_DAY_MS,
-            memory_file: 'posts_old_goweb.json',
             diff: goweb_posts_diff,
         }
     },
     'egf': {
         posts: {
             threshold: 1 * ONE_DAY_MS,
-            memory_file: 'posts_old_egf.json',
             diff: goweb_posts_diff,
         }
     },
     'omg': {
         posts: {
             threshold: 1 * ONE_DAY_MS,
-            memory_file: 'posts_old_omg.json',
             diff: goweb_posts_diff,
         }
     },
@@ -109,7 +80,6 @@ const sites = {
         posts: {
             // 2 days because it has 1-day precision (so it might be yesterday's midnight); also tz
             threshold: 1 * ONE_DAY_MS,
-            memory_file: 'posts_old_k2ss.json',
             diff: goweb_posts_diff,
         }
     }
@@ -124,8 +94,8 @@ export async function check(key) {
         if (site[kind] == undefined) continue;
         const content = current[kind];
         if (content == undefined) continue;
-        const { threshold, memory_file, diff } = site[kind];
-        const olds = (await load(memory_file)) ?? [];
+        const { threshold, diff } = site[kind];
+        const olds = load_items(key, kind);
         // what changed?
         const delta = await diff(olds, content, threshold)
         ret[kind] = delta;
@@ -136,19 +106,10 @@ export async function check(key) {
                 acc[flag] = (acc[flag] ?? 0) + 1;
                 return acc;
             }, {});
-            console.log(`${(new Date()).toISOString()}: check ${key}: got ${content.length} ${kind} (of which ${delta.length} not in memory)\n\tsaving as '${memory_file}'\n\tdelta flags: ${JSON.stringify(flagCounter)}`);
-            save(memory_file, [...(olds.filter((o) => !isOlderThan(o.updated, 10 * threshold))), ...content]);
+            console.log(`${(new Date()).toISOString()}: check ${key}: got ${content.length} ${kind} (of which ${delta.length} not in memory)\n\tdelta flags: ${JSON.stringify(flagCounter)}`);
+            save_items(key, kind, content);
         }
     }
 
     return ret;
 }
-
-
-async function main() {
-    const stuff = await check('goweb')
-    console.log(JSON.stringify(stuff, undefined, 2));
-}
-
-//main();
-

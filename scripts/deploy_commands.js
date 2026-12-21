@@ -16,12 +16,12 @@ const APP_ID = process.env.APP_ID ?? '';
 
 console.log("gobot start");
 console.log((new Date()).toString());
-console.log({ AUTH_TOKEN, GUILD_ID });
+console.log({ GUILD_ID });
 
 const getCmds = async () => {
 	const commands = [];
 	// Grab all the command folders from the commands directory you created earlier
-	const foldersPath = join(__dirname, 'commands');
+	const foldersPath = join(__dirname, '..', 'src', 'commands');
 	const commandFolders = readdirSync(foldersPath);
 
 	for (const folder of commandFolders) {

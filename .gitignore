@@ -1,14 +1,15 @@
+# secrets and local settings, see config.example.sh
+config.sh
+ecosystem.config.cjs*
+.claude/
+
+node_modules/
+
+# written by the bot into its working directory
+gobot.db*
 db/
-posts_old.json
+*_old*.json
 lock.pid
 LOG
-config.sh
-node_modules/
-ecosystem.config.cjs
-
-# gobot memory files
-comments_old_goweb.json
-posts_old_egf.json
-posts_old_goweb.json
-posts_old_k2ss.json
-posts_old_omg.json
+*.log
+prod_logs/

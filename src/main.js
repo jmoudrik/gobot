@@ -1,8 +1,10 @@
 import { Client, Events, GatewayIntentBits, Collection } from 'discord.js';
 
-import { setup_periodical_refresh } from './gobot_posts.js';
-import { setup_periodical_report } from './gobot_threads.js';
+import { setup_periodical_refresh } from './posts.js';
+import { setup_periodical_report } from './threads.js';
 import { load_dir } from './misc.js';
+
+console.log(`gobot: starting ${(new Date()).toISOString()}`);
 
 const AUTH_TOKEN = process.env.AUTH_TOKEN ?? '';
 if (!AUTH_TOKEN) {
@@ -20,7 +22,13 @@ incrementCounter("counter", "test");
 // Create a new client instance
 const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages, GatewayIntentBits.MessageContent] });
 client.commands = new Collection();
-const send = (chid, msg) => client.channels.cache.get(chid).send(msg);
+const send = async (chid, msg) => {
+    const channel = await client.channels.fetch(chid);
+    return channel.send(msg);
+};
+
+// one bad page or message must not take the bot down
+process.on('unhandledRejection', (err) => console.error('unhandled rejection:', err));
 
 async function load_cmds() {
 	await load_dir('commands', (command, filePath) => {
@@ -34,7 +42,7 @@ async function load_cmds() {
 }
 
 async function load_events() {
-    await load_dir('events', (event, filePath) => {
+    await load_dir('events', (event) => {
         console.log("registering event handler " + event.data.name);
         if (event.data.once) {
             client.once(event.data.name, async (...args) => await event.data.execute(...args));
@@ -77,11 +85,14 @@ client.on(Events.InteractionCreate, async interaction => {
     }
 });
 
-load_cmds().then(() => {
-    load_events()
-}).then(() => {
-    client.login(AUTH_TOKEN);
-}).then(() => {
+try {
+    await load_cmds();
+    await load_events();
+    await client.login(AUTH_TOKEN);
     console.log('logged in');
-});
+} catch (err) {
+    // without a login there is nothing to do: exit, so that whatever runs us starts us again
+    console.error('could not start:', err);
+    process.exit(1);
+}
 

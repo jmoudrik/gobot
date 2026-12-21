@@ -1,3 +1,5 @@
+import { push_thread_row } from '../../store.js';
+
 export const data = {
     name: 'threadDelete',
     once: false,
@@ -9,6 +11,6 @@ export const data = {
             channelId : thread.id,
         };
 
-        await push_thread_row(channelId, row);
+        push_thread_row(thread.id, row);
     }
 };
